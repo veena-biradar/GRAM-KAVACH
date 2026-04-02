@@ -1,0 +1,960 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#1d4ed8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="GRAMKAVACH">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="/icons/gramkavach-shield.svg">
+<link rel="apple-touch-icon" href="/icons/gramkavach-touch.svg">
+<title>GRAMKAVACH</title>
+<script src="/socket.io/socket.io.js"></script>
+<style>
+/* ── Reset & Base ── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg:        #f4f6fb;
+  --card:      #ffffff;
+  --border:    #e2e8f0;
+  --text:      #1a202c;
+  --muted:     #718096;
+  --primary:   #2563eb;
+  --primary-h: #1d4ed8;
+  --danger:    #dc2626;
+  --warning:   #d97706;
+  --success:   #16a34a;
+  --info:      #0891b2;
+  --radius:    10px;
+  --shadow:    0 2px 12px rgba(0,0,0,0.08);
+}
+body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); font-size: 14px; min-height: 100vh; }
+input, select { font-family: inherit; font-size: 14px; }
+button { font-family: inherit; cursor: pointer; border: none; transition: all 0.15s; }
+
+/* ── Auth Screen ── */
+#auth-screen {
+  display: flex; align-items: center; justify-content: center;
+  min-height: 100vh; background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 50%, #2563eb 100%);
+}
+.auth-card {
+  background: white; border-radius: 16px; padding: 40px; width: 100%; max-width: 420px;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+}
+.auth-logo {
+  text-align: center; margin-bottom: 28px;
+}
+.auth-logo .icon {
+  margin: 0 auto 12px;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.auth-logo p  { font-size: 13px; color: #718096; margin-top: 4px; }
+.brand-lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+.brand-lockup.auth {
+  flex-direction: column;
+  gap: 10px;
+}
+.brand-mark {
+  position: relative;
+  width: 68px;
+  height: 78px;
+  background: linear-gradient(180deg, #0f1f4d 0%, #1d4ed8 52%, #4f46e5 100%);
+  clip-path: polygon(50% 0%, 92% 16%, 84% 66%, 50% 100%, 16% 66%, 8% 16%);
+  box-shadow: 0 16px 32px rgba(29, 78, 216, 0.3);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.brand-mark::before {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  clip-path: polygon(50% 0%, 92% 16%, 84% 66%, 50% 100%, 16% 66%, 8% 16%);
+  background: linear-gradient(180deg, rgba(255,255,255,0.26) 0%, rgba(255,255,255,0.04) 100%);
+}
+.brand-mark::after {
+  content: "";
+  position: absolute;
+  width: 30px;
+  height: 10px;
+  left: 19px;
+  bottom: 11px;
+  background: rgba(255,255,255,0.18);
+  border-radius: 999px;
+  filter: blur(4px);
+}
+.brand-mark.small {
+  width: 34px;
+  height: 40px;
+  box-shadow: 0 8px 18px rgba(29, 78, 216, 0.22);
+}
+.brand-shield {
+  position: relative;
+  width: 28px;
+  height: 32px;
+  background: linear-gradient(180deg, #f8fafc 0%, #dbeafe 100%);
+  clip-path: polygon(50% 0%, 88% 16%, 88% 58%, 50% 100%, 12% 58%, 12% 16%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: inset 0 -3px 8px rgba(30, 64, 175, 0.18);
+  z-index: 1;
+}
+.brand-mark.small .brand-shield {
+  width: 16px;
+  height: 18px;
+}
+.brand-g {
+  font-size: 16px;
+  font-weight: 800;
+  color: #1e3a8a;
+  line-height: 1;
+  transform: translateY(-1px);
+}
+.brand-mark.small .brand-g {
+  font-size: 10px;
+  transform: translateY(0);
+}
+.brand-wordmark {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1;
+}
+.brand-lockup.auth .brand-wordmark {
+  align-items: center;
+}
+.brand-name {
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  color: #0f172a;
+}
+.brand-tag {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.28em;
+  color: #2563eb;
+  margin-top: 6px;
+}
+.auth-tabs { display: flex; gap: 0; border-radius: var(--radius); overflow: hidden; border: 1px solid var(--border); margin-bottom: 24px; }
+.auth-tab {
+  flex: 1; padding: 10px; background: white; color: var(--muted);
+  font-size: 13px; font-weight: 500; border: none; transition: all 0.15s;
+}
+.auth-tab.active { background: var(--primary); color: white; }
+.form-group { margin-bottom: 16px; }
+.form-group label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.04em; }
+.form-group input {
+  width: 100%; padding: 10px 12px; border: 1.5px solid var(--border);
+  border-radius: var(--radius); font-size: 14px; transition: border-color 0.15s;
+}
+.form-group input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37,99,235,0.1); }
+.btn-primary {
+  width: 100%; padding: 12px; background: var(--primary); color: white;
+  border-radius: var(--radius); font-size: 14px; font-weight: 600;
+  border: none; transition: all 0.15s;
+}
+.btn-primary:hover { background: var(--primary-h); transform: translateY(-1px); }
+.btn-primary:active { transform: translateY(0); }
+.error-msg { color: var(--danger); font-size: 12px; margin-top: 8px; text-align: center; min-height: 18px; }
+
+/* ── Main App ── */
+#app-screen { display: none; min-height: 100vh; }
+.topbar {
+  background: white; border-bottom: 1px solid var(--border);
+  padding: 0 24px; height: 60px; display: flex; align-items: center; justify-content: space-between;
+  position: sticky; top: 0; z-index: 100;
+}
+.topbar-left { display: flex; align-items: center; gap: 12px; }
+.topbar-logo { display: flex; align-items: center; justify-content: center; }
+.topbar-title { font-size: 16px; font-weight: 700; color: #1a202c; }
+.topbar-right { display: flex; align-items: center; gap: 12px; }
+.user-pill {
+  display: flex; align-items: center; gap: 8px;
+  background: #f0f4ff; border-radius: 20px; padding: 6px 12px; font-size: 13px;
+}
+.user-pill .avatar {
+  width: 26px; height: 26px; border-radius: 50%; background: var(--primary);
+  color: white; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700;
+}
+.btn-logout { padding: 6px 14px; background: none; border: 1px solid var(--border); border-radius: 8px; color: var(--muted); font-size: 12px; }
+.btn-logout:hover { background: #fee2e2; color: var(--danger); border-color: #fca5a5; }
+
+.sidebar {
+  position: fixed; left: 0; top: 60px; width: 200px;
+  height: calc(100vh - 60px); background: white; border-right: 1px solid var(--border);
+  padding: 16px 12px;
+}
+.nav-item {
+  display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+  border-radius: 8px; color: var(--muted); font-size: 13px; font-weight: 500;
+  cursor: pointer; margin-bottom: 2px; transition: all 0.15s;
+}
+.nav-item:hover { background: #f0f4ff; color: var(--primary); }
+.nav-item.active { background: #eff6ff; color: var(--primary); font-weight: 600; }
+.nav-icon { font-size: 16px; width: 20px; text-align: center; }
+
+.main-content { margin-left: 200px; padding: 24px; min-height: calc(100vh - 60px); }
+.page { display: none; }
+.page.active { display: block; }
+.page-title { font-size: 20px; font-weight: 700; margin-bottom: 20px; }
+
+/* ── Stats Grid ── */
+.stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+.stat-card { background: white; border-radius: var(--radius); padding: 20px; border: 1px solid var(--border); box-shadow: var(--shadow); }
+.stat-label { font-size: 12px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 8px; }
+.stat-value { font-size: 28px; font-weight: 700; }
+.stat-value.danger { color: var(--danger); }
+.stat-value.success { color: var(--success); }
+.stat-sub { font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+/* ── Cards ── */
+.card { background: white; border-radius: var(--radius); border: 1px solid var(--border); box-shadow: var(--shadow); padding: 20px; margin-bottom: 20px; }
+.card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+.card-title { font-size: 14px; font-weight: 700; color: #1a202c; }
+.badge { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 20px; }
+.badge-danger  { background: #fee2e2; color: #991b1b; }
+.badge-warning { background: #fef3c7; color: #92400e; }
+.badge-success { background: #dcfce7; color: #166534; }
+.badge-info    { background: #e0f2fe; color: #075985; }
+.dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+.dot-danger  { background: var(--danger); }
+.dot-warning { background: var(--warning); }
+.dot-success { background: var(--success); }
+.dot-pulse { animation: pulse 1.4s infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.25} }
+
+/* ── Log Table ── */
+.log-table { width: 100%; border-collapse: collapse; }
+.log-table th { text-align: left; font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; padding: 8px 12px; border-bottom: 1px solid var(--border); }
+.log-table td { padding: 10px 12px; border-bottom: 1px solid #f1f5f9; font-size: 13px; vertical-align: middle; }
+.log-table tr:last-child td { border-bottom: none; }
+.log-table tr:hover td { background: #f9fafb; }
+.mono { font-family: 'Courier New', monospace; font-size: 11px; background: #f1f5f9; padding: 2px 6px; border-radius: 4px; color: #374151; }
+.btn-xs { font-size: 11px; padding: 3px 10px; border-radius: 6px; border: 1px solid var(--border); background: white; color: var(--text); }
+.btn-xs:hover { background: #f1f5f9; }
+.btn-xs.danger { background: var(--danger); color: white; border-color: var(--danger); }
+
+/* ── Settings ── */
+.settings-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 0; border-bottom: 1px solid #f1f5f9;
+}
+.settings-row:last-child { border-bottom: none; }
+.settings-label { font-size: 13px; font-weight: 500; }
+.settings-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+.toggle { position: relative; width: 40px; height: 22px; flex-shrink: 0; }
+.toggle input { opacity: 0; width: 0; height: 0; position: absolute; }
+.toggle-slider { position: absolute; inset: 0; background: #d1d5db; border-radius: 22px; cursor: pointer; transition: 0.2s; }
+.toggle-slider:before { content: ''; position: absolute; width: 16px; height: 16px; left: 3px; bottom: 3px; background: white; border-radius: 50%; transition: 0.2s; }
+.toggle input:checked + .toggle-slider { background: var(--success); }
+.toggle input:checked + .toggle-slider:before { transform: translateX(18px); }
+
+/* ── Simulate Buttons ── */
+.sim-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.sim-btn { padding: 14px 12px; border-radius: var(--radius); font-size: 13px; font-weight: 600; color: white; border: none; text-align: left; transition: all 0.15s; line-height: 1.4; }
+.sim-btn:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+.sim-btn small { display: block; font-size: 11px; font-weight: 400; opacity: 0.85; margin-top: 2px; }
+
+/* ── Live Indicator ── */
+.live-badge { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--success); font-weight: 500; }
+
+/* ── POPUP ALERT ─────────────────────────────────────────── */
+#popup-overlay {
+  display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.55);
+  z-index: 9999; align-items: center; justify-content: center;
+  backdrop-filter: blur(2px);
+}
+#popup-overlay.show { display: flex; }
+.popup-box {
+  background: white; border-radius: 16px; padding: 28px; max-width: 380px; width: 92%;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.25);
+  animation: popIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes popIn { from { transform: scale(0.7); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.popup-icon-wrap { width: 60px; height: 60px; border-radius: 50%; margin: 0 auto 14px; display: flex; align-items: center; justify-content: center; font-size: 28px; }
+.popup-title { text-align: center; font-size: 17px; font-weight: 700; margin-bottom: 6px; }
+.popup-subtitle { text-align: center; font-size: 13px; color: var(--muted); line-height: 1.5; margin-bottom: 16px; }
+.popup-details { background: #f8fafc; border-radius: 8px; padding: 12px; margin-bottom: 16px; }
+.popup-detail-row { display: flex; justify-content: space-between; align-items: center; padding: 4px 0; font-size: 12px; }
+.popup-detail-row span:first-child { color: var(--muted); }
+.popup-detail-row span:last-child { font-weight: 600; font-family: monospace; font-size: 11px; }
+.popup-sms-note { background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 10px 12px; font-size: 12px; color: #166534; margin-bottom: 16px; text-align: center; }
+.popup-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.popup-btn { padding: 11px; border-radius: 8px; font-size: 13px; font-weight: 600; border: none; }
+.popup-btn.block-btn { background: var(--danger); color: white; }
+.popup-btn.block-btn:hover { background: #b91c1c; }
+.popup-btn.allow-btn { background: #f1f5f9; color: #374151; border: 1px solid var(--border); }
+.popup-btn.allow-btn:hover { background: #e2e8f0; }
+
+/* ── SMS Toast ── */
+#sms-toast {
+  position: fixed; bottom: 20px; right: 20px;
+  background: #1e293b; color: #e2e8f0; border-radius: 12px;
+  padding: 12px 16px; max-width: 280px; z-index: 9998;
+  display: none; font-size: 12px; line-height: 1.5;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+  animation: slideUp 0.3s ease;
+}
+#sms-toast.show { display: block; }
+@keyframes slideUp { from { transform: translateY(30px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+#sms-toast .toast-title { font-weight: 700; color: #4ade80; margin-bottom: 4px; font-size: 12px; }
+.empty-state { text-align: center; padding: 40px; color: var(--muted); font-size: 13px; }
+.empty-state .emoji { font-size: 32px; display: block; margin-bottom: 8px; }
+
+@media (max-width: 768px) {
+  .sidebar { display: none; }
+  .main-content { margin-left: 0; padding: 16px; }
+  .stats-grid { grid-template-columns: 1fr 1fr; }
+  .sim-grid { grid-template-columns: 1fr 1fr; }
+}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════ AUTH SCREEN ═══════════════════ -->
+<div id="auth-screen">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <div class="icon brand-lockup auth" aria-label="GRAMKAVACH logo">
+        <div class="brand-mark">
+          <div class="brand-shield"><span class="brand-g">G</span></div>
+        </div>
+        <div class="brand-wordmark">
+          <div class="brand-name">GRAMKAVACH</div>
+          <div class="brand-tag">ACCOUNT DEFENCE</div>
+        </div>
+      </div>
+      <p>Real-time account access protection</p>
+    </div>
+    <div class="auth-tabs">
+      <button class="auth-tab active" id="tab-login" onclick="showAuthTab('login')">Sign In</button>
+      <button class="auth-tab" id="tab-register" onclick="showAuthTab('register')">Register</button>
+    </div>
+
+    <!-- Login Form -->
+    <div id="login-form">
+      <div class="form-group">
+        <label>Email</label>
+        <input type="email" id="login-email" placeholder="your@email.com">
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="login-password" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()">
+      </div>
+      <button class="btn-primary" onclick="doLogin()">Sign In</button>
+      <div class="error-msg" id="login-error"></div>
+    </div>
+
+    <!-- Register Form -->
+    <div id="register-form" style="display:none">
+      <div class="form-group">
+        <label>Full Name</label>
+        <input type="text" id="reg-name" placeholder="Arjun Sharma">
+      </div>
+      <div class="form-group">
+        <label>Email</label>
+        <input type="email" id="reg-email" placeholder="your@email.com">
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="reg-password" placeholder="Create password">
+      </div>
+      <div class="form-group">
+        <label>Mobile Number (with country code)</label>
+        <input type="tel" id="reg-phone" placeholder="+91 98765 43210">
+      </div>
+      <div class="form-group">
+        <label>Account Number</label>
+        <input type="text" id="reg-account" placeholder="HDFC-XXXX-7892">
+      </div>
+      <button class="btn-primary" onclick="doRegister()">Create Account</button>
+      <div class="error-msg" id="reg-error"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════ MAIN APP ═══════════════════ -->
+<div id="app-screen">
+
+  <!-- Topbar -->
+  <div class="topbar">
+    <div class="topbar-left">
+      <div class="brand-lockup" aria-label="GRAMKAVACH logo">
+        <div class="topbar-logo brand-mark small">
+          <div class="brand-shield"><span class="brand-g">G</span></div>
+        </div>
+        <div class="topbar-title">GRAMKAVACH</div>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <div class="live-badge"><span class="dot dot-success dot-pulse"></span>Monitoring Active</div>
+      <div class="user-pill">
+        <div class="avatar" id="user-avatar">A</div>
+        <span id="user-name-display">User</span>
+      </div>
+      <button class="btn-logout" onclick="doLogout()">Sign Out</button>
+    </div>
+  </div>
+
+  <!-- Sidebar -->
+  <div class="sidebar">
+    <div class="nav-item active" onclick="showPage('dashboard',this)">
+      <span class="nav-icon">📊</span> Dashboard
+    </div>
+    <div class="nav-item" onclick="showPage('alerts',this)">
+      <span class="nav-icon">🚨</span> Alert Log
+    </div>
+    <div class="nav-item" onclick="showPage('simulate',this)">
+      <span class="nav-icon">🧪</span> Simulate
+    </div>
+    <div class="nav-item" onclick="showPage('settings',this)">
+      <span class="nav-icon">⚙️</span> Settings
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <div class="main-content">
+
+    <!-- DASHBOARD PAGE -->
+    <div class="page active" id="page-dashboard">
+      <div class="page-title">Dashboard</div>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-label">Total Accesses</div>
+          <div class="stat-value" id="s-total">0</div>
+          <div class="stat-sub">All time</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Threats Detected</div>
+          <div class="stat-value danger" id="s-threats">0</div>
+          <div class="stat-sub">Unauthorized / suspicious</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">SMS Alerts Sent</div>
+          <div class="stat-value" id="s-sms">0</div>
+          <div class="stat-sub">To registered mobile</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Last Access</div>
+          <div class="stat-value success" style="font-size:13px;padding-top:6px" id="s-last">Never</div>
+          <div class="stat-sub">Most recent login</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Recent Activity</div>
+          <button class="btn-xs" onclick="loadStats()">Refresh</button>
+        </div>
+        <div id="recent-activity">
+          <div class="empty-state"><span class="emoji">📋</span>No activity yet. Use Simulate to test alerts.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ALERT LOG PAGE -->
+    <div class="page" id="page-alerts">
+      <div class="page-title">Alert Log</div>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">All Access Events</div>
+          <button class="btn-xs" onclick="loadLogs()">Refresh</button>
+        </div>
+        <div style="overflow-x:auto">
+          <table class="log-table">
+            <thead>
+              <tr>
+                <th>Event</th><th>IP Address</th><th>Device</th>
+                <th>Location</th><th>Time</th><th>Status</th><th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="log-tbody">
+              <tr><td colspan="7" style="text-align:center;padding:30px;color:#718096">No logs yet</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- SIMULATE PAGE -->
+    <div class="page" id="page-simulate">
+      <div class="page-title">Simulate Access Events</div>
+      <div class="card" style="margin-bottom:16px">
+        <p style="font-size:13px;color:var(--muted)">
+          These buttons simulate different access scenarios. Each will trigger a real-time pop-up alert
+          and send an SMS to your registered mobile number (when Twilio is configured).
+        </p>
+      </div>
+      <div class="sim-grid">
+        <button class="sim-btn" style="background:#2563eb" onclick="triggerAlert('authorized')">
+          ✅ Authorized Login<small>Normal account access</small>
+        </button>
+        <button class="sim-btn" style="background:#dc2626" onclick="triggerAlert('unauthorized')">
+          🚨 Unauthorized Attempt<small>Unknown user trying to login</small>
+        </button>
+        <button class="sim-btn" style="background:#d97706" onclick="triggerAlert('new_device')">
+          📱 New Device Login<small>Correct password, new device</small>
+        </button>
+        <button class="sim-btn" style="background:#7c3aed" onclick="triggerAlert('linking')">
+          🔗 Account Linking<small>Someone links your account</small>
+        </button>
+        <button class="sim-btn" style="background:#0891b2" onclick="triggerAlert('overseas')">
+          🌐 Overseas Access<small>Login from foreign IP</small>
+        </button>
+        <button class="sim-btn" style="background:#be123c" onclick="triggerAlert('brute_force')">
+          💥 Brute Force Attack<small>Multiple failed attempts</small>
+        </button>
+      </div>
+    </div>
+
+    <!-- SETTINGS PAGE -->
+    <div class="page" id="page-settings">
+      <div class="page-title">Alert Settings</div>
+
+      <div class="card">
+        <div class="card-title" style="margin-bottom:16px">Your Account</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+          <div>
+            <div style="font-size:11px;font-weight:600;color:var(--muted);margin-bottom:4px">NAME</div>
+            <div id="info-name" style="font-size:14px;font-weight:600">—</div>
+          </div>
+          <div>
+            <div style="font-size:11px;font-weight:600;color:var(--muted);margin-bottom:4px">MOBILE</div>
+            <div id="info-phone" style="font-size:14px;font-weight:600">—</div>
+          </div>
+          <div>
+            <div style="font-size:11px;font-weight:600;color:var(--muted);margin-bottom:4px">EMAIL</div>
+            <div id="info-email" style="font-size:14px">—</div>
+          </div>
+          <div>
+            <div style="font-size:11px;font-weight:600;color:var(--muted);margin-bottom:4px">ACCOUNT</div>
+            <div id="info-account" style="font-size:14px;font-family:monospace">—</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title" style="margin-bottom:4px">Alert Triggers</div>
+        <p style="font-size:12px;color:var(--muted);margin-bottom:12px">Choose which events send you alerts</p>
+        <div class="settings-row">
+          <div><div class="settings-label">Every Login</div><div class="settings-sub">Alert on all successful logins</div></div>
+          <label class="toggle"><input type="checkbox" id="t-login" checked><span class="toggle-slider"></span></label>
+        </div>
+        <div class="settings-row">
+          <div><div class="settings-label">New IP Address</div><div class="settings-sub">Login from an unrecognised IP</div></div>
+          <label class="toggle"><input type="checkbox" id="t-new-ip" checked><span class="toggle-slider"></span></label>
+        </div>
+        <div class="settings-row">
+          <div><div class="settings-label">Unauthorized Attempt</div><div class="settings-sub">Wrong password / invalid credentials</div></div>
+          <label class="toggle"><input type="checkbox" id="t-unauth" checked><span class="toggle-slider"></span></label>
+        </div>
+        <div class="settings-row">
+          <div><div class="settings-label">Account Linking</div><div class="settings-sub">Someone tries to link your account</div></div>
+          <label class="toggle"><input type="checkbox" id="t-link" checked><span class="toggle-slider"></span></label>
+        </div>
+        <div class="settings-row">
+          <div><div class="settings-label">Overseas Access</div><div class="settings-sub">Login from a foreign country</div></div>
+          <label class="toggle"><input type="checkbox" id="t-overseas" checked><span class="toggle-slider"></span></label>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title" style="margin-bottom:4px">Notification Channels</div>
+        <p style="font-size:12px;color:var(--muted);margin-bottom:12px">How you want to be notified</p>
+        <div class="settings-row">
+          <div><div class="settings-label">SMS to Mobile</div><div class="settings-sub">Instant text via Twilio</div></div>
+          <label class="toggle"><input type="checkbox" id="t-sms" checked><span class="toggle-slider"></span></label>
+        </div>
+        <div class="settings-row">
+          <div><div class="settings-label">Email Alert</div><div class="settings-sub">Detailed email with event info</div></div>
+          <label class="toggle"><input type="checkbox" id="t-email" checked><span class="toggle-slider"></span></label>
+        </div>
+        <div class="settings-row">
+          <div><div class="settings-label">Dashboard Pop-up</div><div class="settings-sub">Real-time alert on this screen</div></div>
+          <label class="toggle"><input type="checkbox" id="t-popup" checked><span class="toggle-slider"></span></label>
+        </div>
+        <div style="margin-top:16px">
+          <button class="btn-primary" style="width:auto;padding:10px 24px" onclick="saveSettings()">Save Settings</button>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- end main-content -->
+</div><!-- end app-screen -->
+
+<!-- ═══════════════════ POPUP ALERT ═══════════════════ -->
+<div id="popup-overlay">
+  <div class="popup-box">
+    <div class="popup-icon-wrap" id="popup-icon-wrap" style="background:#fee2e2">🚨</div>
+    <div class="popup-title" id="popup-title">Unauthorized Access Detected</div>
+    <div class="popup-subtitle" id="popup-subtitle">Someone tried to access your account. An SMS has been sent to your registered mobile.</div>
+    <div class="popup-details">
+      <div class="popup-detail-row"><span>Time</span><span id="pd-time">—</span></div>
+      <div class="popup-detail-row"><span>IP Address</span><span id="pd-ip">—</span></div>
+      <div class="popup-detail-row"><span>Device</span><span id="pd-device">—</span></div>
+      <div class="popup-detail-row"><span>Location</span><span id="pd-location">—</span></div>
+    </div>
+    <div class="popup-sms-note" id="popup-sms-note">
+      📱 SMS alert sent to your registered mobile number
+    </div>
+    <div class="popup-actions">
+      <button class="popup-btn block-btn" onclick="handleBlock()">🔒 Block & Freeze</button>
+      <button class="popup-btn allow-btn" onclick="closePopup()">✓ It Was Me</button>
+    </div>
+  </div>
+</div>
+
+<!-- SMS Toast -->
+<div id="sms-toast">
+  <div class="toast-title">📱 SMS Sent</div>
+  <div id="toast-body">Alert sent to your registered mobile</div>
+</div>
+
+<script>
+// ─── Config ───────────────────────────────────────────────
+const serverParam = new URLSearchParams(window.location.search).get("server");
+const storedServer = localStorage.getItem("gramkavachServerUrl");
+const BASE_URL = (serverParam || storedServer || window.location.origin).replace(/\/$/, "");
+const API = BASE_URL + "/api";
+
+if (serverParam) {
+  localStorage.setItem("gramkavachServerUrl", BASE_URL);
+}
+
+let token = localStorage.getItem("bankAlertToken");
+let currentUser = JSON.parse(localStorage.getItem("bankAlertUser") || "null");
+let socket = null;
+let currentLogId = null;
+
+// ─── Init ─────────────────────────────────────────────────
+window.onload = function() {
+  if (token && currentUser) {
+    showApp();
+  }
+};
+
+// ─── Auth ─────────────────────────────────────────────────
+function showAuthTab(tab) {
+  document.getElementById("login-form").style.display    = tab === "login" ? "block" : "none";
+  document.getElementById("register-form").style.display = tab === "register" ? "block" : "none";
+  document.getElementById("tab-login").classList.toggle("active", tab === "login");
+  document.getElementById("tab-register").classList.toggle("active", tab === "register");
+}
+
+async function doLogin() {
+  const email    = document.getElementById("login-email").value.trim();
+  const password = document.getElementById("login-password").value;
+  document.getElementById("login-error").textContent = "";
+
+  try {
+    const res  = await fetch(API + "/login", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password })
+    });
+    const data = await res.json();
+    if (!res.ok) return document.getElementById("login-error").textContent = data.error;
+
+    token = data.token;
+    currentUser = data.user;
+    localStorage.setItem("bankAlertToken", token);
+    localStorage.setItem("bankAlertUser", JSON.stringify(currentUser));
+    showApp();
+  } catch {
+    document.getElementById("login-error").textContent = "Cannot connect to server. Is it running?";
+  }
+}
+
+async function doRegister() {
+  const name           = document.getElementById("reg-name").value.trim();
+  const email          = document.getElementById("reg-email").value.trim();
+  const password       = document.getElementById("reg-password").value;
+  const phone          = document.getElementById("reg-phone").value.trim();
+  const account_number = document.getElementById("reg-account").value.trim();
+  document.getElementById("reg-error").textContent = "";
+
+  if (!name || !email || !password || !phone || !account_number) {
+    return document.getElementById("reg-error").textContent = "All fields are required";
+  }
+
+  try {
+    const res  = await fetch(API + "/register", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name, email, password, phone, account_number })
+    });
+    const data = await res.json();
+    if (!res.ok) return document.getElementById("reg-error").textContent = data.error;
+    document.getElementById("reg-error").style.color = "green";
+    document.getElementById("reg-error").textContent = "Registered! Please sign in.";
+    showAuthTab("login");
+  } catch {
+    document.getElementById("reg-error").textContent = "Cannot connect to server";
+  }
+}
+
+function doLogout() {
+  localStorage.removeItem("bankAlertToken");
+  localStorage.removeItem("bankAlertUser");
+  token = null; currentUser = null;
+  if (socket) socket.disconnect();
+  document.getElementById("app-screen").style.display  = "none";
+  document.getElementById("auth-screen").style.display = "flex";
+}
+
+// ─── Show App ─────────────────────────────────────────────
+function showApp() {
+  document.getElementById("auth-screen").style.display = "none";
+  document.getElementById("app-screen").style.display  = "block";
+
+  // Fill user info
+  document.getElementById("user-name-display").textContent = currentUser.name.split(" ")[0];
+  document.getElementById("user-avatar").textContent        = currentUser.name[0].toUpperCase();
+  document.getElementById("info-name").textContent          = currentUser.name;
+  document.getElementById("info-phone").textContent         = currentUser.phone;
+  document.getElementById("info-email").textContent         = currentUser.email;
+  document.getElementById("info-account").textContent       = currentUser.account_number;
+
+  connectWebSocket();
+  loadSettings();
+  loadStats();
+}
+
+// ─── WebSocket (Real-time Alerts) ─────────────────────────
+function connectWebSocket() {
+  socket = io(BASE_URL, { transports: ["websocket", "polling"] });
+  socket.emit("join", currentUser.id);
+
+  // THIS is the core: real-time popup when account is accessed
+  socket.on("access_alert", function(data) {
+    currentLogId = data.log_id || null;
+    showPopupAlert(data);
+    showSMSToast(data);
+    loadStats();
+    loadLogs();
+  });
+
+  socket.on("account_blocked", function() {
+    loadLogs();
+  });
+}
+
+// ─── POPUP ALERT (the main feature) ───────────────────────
+function showPopupAlert(data) {
+  const configs = {
+    unauthorized: { icon: "🚨", title: "Unauthorized Access Attempt!", color: "#fee2e2", textColor: "#991b1b" },
+    authorized:   { icon: "✅", title: "Successful Login",             color: "#dcfce7", textColor: "#166534" },
+    new_device:   { icon: "📱", title: "New Device Login Detected",    color: "#fef3c7", textColor: "#92400e" },
+    linking:      { icon: "🔗", title: "Account Linking Attempt!",     color: "#fee2e2", textColor: "#991b1b" },
+    overseas:     { icon: "🌐", title: "Overseas Access Detected",     color: "#fef3c7", textColor: "#92400e" },
+    brute_force:  { icon: "💥", title: "Brute Force Attack!",          color: "#fee2e2", textColor: "#991b1b" }
+  };
+
+  const cfg = configs[data.event_type] || { icon: "⚠️", title: "Account Accessed", color: "#f0f9ff", textColor: "#075985" };
+
+  document.getElementById("popup-icon-wrap").textContent      = cfg.icon;
+  document.getElementById("popup-icon-wrap").style.background = cfg.color;
+  document.getElementById("popup-title").textContent          = cfg.title;
+  document.getElementById("popup-title").style.color          = cfg.textColor;
+  document.getElementById("popup-subtitle").textContent       =
+    data.sms_sent
+      ? `Activity detected on account ${data.account || ""}. A mobile alert was sent to ${data.phone || currentUser.phone}.`
+      : `Activity detected on account ${data.account || ""}. Review the event now and notify the registered phone if SMS is not configured yet.`;
+  document.getElementById("pd-time").textContent              = data.time || new Date().toLocaleString();
+  document.getElementById("pd-ip").textContent                = data.ip || "Unknown";
+  document.getElementById("pd-device").textContent            = (data.device || "Unknown").substring(0, 35);
+  document.getElementById("pd-location").textContent          = data.location || "Unknown";
+  document.getElementById("popup-sms-note").textContent       =
+    data.sms_sent
+      ? "📱 SMS alert sent to " + (data.phone || currentUser.phone)
+      : (data.sms_enabled
+          ? "📱 SMS delivery failed. Check Twilio credentials and verified numbers."
+          : "📱 SMS alerts are turned off for this account.");
+
+  document.getElementById("popup-overlay").classList.add("show");
+}
+
+function closePopup() {
+  document.getElementById("popup-overlay").classList.remove("show");
+}
+
+function handleBlock() {
+  if (currentLogId) {
+    fetch(API + "/block", {
+      method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
+      body: JSON.stringify({ log_id: currentLogId })
+    });
+  }
+  closePopup();
+  showSMSToast({ event_type: "blocked", phone: currentUser.phone });
+}
+
+// ─── SMS Toast ────────────────────────────────────────────
+function showSMSToast(data) {
+  const labels = {
+    unauthorized: "ALERT: Unauthorized access detected.",
+    authorized:   "ALERT: Successful login.",
+    new_device:   "ALERT: New device login detected.",
+    linking:      "ALERT: Account linking attempt blocked.",
+    overseas:     "ALERT: Overseas access detected.",
+    brute_force:  "ALERT: Brute force attack — account locked.",
+    blocked:      "Account frozen. IP blocked."
+  };
+  document.getElementById("toast-body").textContent =
+    (labels[data.event_type] || "Alert triggered.") + " -> " + (data.phone || currentUser.phone);
+  const t = document.getElementById("sms-toast");
+  t.classList.add("show");
+  setTimeout(() => t.classList.remove("show"), 4000);
+}
+
+// ─── Navigation ───────────────────────────────────────────
+function showPage(name, el) {
+  document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+  document.querySelectorAll(".nav-item").forEach(n => n.classList.remove("active"));
+  document.getElementById("page-" + name).classList.add("active");
+  el.classList.add("active");
+  if (name === "alerts") loadLogs();
+}
+
+// ─── API Calls ────────────────────────────────────────────
+async function apiFetch(path, options = {}) {
+  options.headers = { "Content-Type": "application/json", "Authorization": "Bearer " + token, ...options.headers };
+  const res = await fetch(API + path, options);
+  return res.json();
+}
+
+async function loadStats() {
+  try {
+    const data = await apiFetch("/stats");
+    document.getElementById("s-total").textContent   = data.total   || 0;
+    document.getElementById("s-threats").textContent = data.threats || 0;
+    document.getElementById("s-sms").textContent     = data.sms_sent || 0;
+    document.getElementById("s-last").textContent    = data.last_access
+      ? new Date(data.last_access).toLocaleString("en-IN") : "Never";
+
+    const logs = await apiFetch("/logs");
+    renderRecentActivity(logs.slice(0, 5));
+  } catch {}
+}
+
+function renderRecentActivity(logs) {
+  const el = document.getElementById("recent-activity");
+  if (!logs.length) {
+    el.innerHTML = '<div class="empty-state"><span class="emoji">📋</span>No activity yet. Use Simulate to test alerts.</div>';
+    return;
+  }
+  const colors = { unauthorized: "#dc2626", brute_force: "#dc2626", linking: "#7c3aed", new_device: "#d97706", overseas: "#0891b2", authorized: "#16a34a" };
+  el.innerHTML = logs.map(log => `
+    <div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #f1f5f9">
+      <span style="width:8px;height:8px;border-radius:50%;background:${colors[log.event_type]||"#718096"};flex-shrink:0;display:inline-block"></span>
+      <span style="flex:1;font-size:13px;font-weight:500">${log.event_type.replace(/_/g," ").toUpperCase()}</span>
+      <span style="font-family:monospace;font-size:11px;background:#f1f5f9;padding:2px 6px;border-radius:4px">${log.ip_address}</span>
+      <span style="font-size:11px;color:#718096">${new Date(log.timestamp).toLocaleTimeString("en-IN")}</span>
+    </div>`).join("");
+}
+
+async function loadLogs() {
+  try {
+    const logs = await apiFetch("/logs");
+    const tbody = document.getElementById("log-tbody");
+    if (!logs.length) {
+      tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:30px;color:#718096">No logs yet</td></tr>';
+      return;
+    }
+    const statusBadge = { pending: "badge-info", blocked: "badge-danger", safe: "badge-success" };
+    const eventColor  = { unauthorized: "badge-danger", brute_force: "badge-danger", linking: "badge-warning", new_device: "badge-warning", overseas: "badge-info", authorized: "badge-success" };
+    tbody.innerHTML = logs.map(log => `
+      <tr>
+        <td><span class="badge ${eventColor[log.event_type]||"badge-info"}">${log.event_type.replace(/_/g," ")}</span></td>
+        <td><span class="mono">${log.ip_address||"—"}</span></td>
+        <td style="max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${(log.device||"—").substring(0,30)}</td>
+        <td>${log.location||"—"}</td>
+        <td style="white-space:nowrap">${new Date(log.timestamp).toLocaleString("en-IN")}</td>
+        <td><span class="badge ${statusBadge[log.status]||"badge-info"}">${log.status}</span></td>
+        <td>
+          ${log.status === "pending" ? `<button class="btn-xs danger" onclick="blockLog(${log.id},this)">Block</button>` : "—"}
+        </td>
+      </tr>`).join("");
+  } catch {}
+}
+
+async function loadSettings() {
+  try {
+    const settings = await apiFetch("/settings");
+    document.getElementById("t-login").checked = Boolean(settings.alert_login);
+    document.getElementById("t-new-ip").checked = Boolean(settings.alert_new_ip);
+    document.getElementById("t-unauth").checked = Boolean(settings.alert_unauthorized);
+    document.getElementById("t-link").checked = Boolean(settings.alert_linking);
+    document.getElementById("t-overseas").checked = Boolean(settings.alert_overseas);
+    document.getElementById("t-sms").checked = Boolean(settings.sms_enabled);
+    document.getElementById("t-email").checked = Boolean(settings.email_enabled);
+    document.getElementById("t-popup").checked = settings.popup_enabled === undefined ? true : Boolean(settings.popup_enabled);
+  } catch {}
+}
+
+async function blockLog(id, btn) {
+  await apiFetch("/block", { method: "POST", body: JSON.stringify({ log_id: id }) });
+  btn.textContent = "Blocked"; btn.disabled = true;
+}
+
+async function triggerAlert(eventType) {
+  const fakeIPs      = ["103.25.14.89","45.227.12.3","77.88.8.1","8.8.4.4","103.99.0.14"];
+  const fakeDevices  = ["Chrome/Windows 11","Safari/iPhone 15","Firefox/Ubuntu","Edge/Android","Unknown Browser"];
+  const fakeLocations = ["Mumbai, IN","Delhi, IN","New York, US","London, UK","Singapore, SG","Frankfurt, DE"];
+
+  const ip       = fakeIPs[Math.floor(Math.random()*fakeIPs.length)];
+  const device   = fakeDevices[Math.floor(Math.random()*fakeDevices.length)];
+  const location = fakeLocations[Math.floor(Math.random()*fakeLocations.length)];
+
+  try {
+    await apiFetch("/trigger-alert", {
+      method: "POST",
+      body: JSON.stringify({ event_type: eventType, ip, device, location })
+    });
+  } catch {
+    alert("Cannot connect to server. Make sure the backend is running.");
+  }
+}
+
+async function saveSettings() {
+  const settings = {
+    alert_login:        document.getElementById("t-login").checked ? 1 : 0,
+    alert_new_ip:       document.getElementById("t-new-ip").checked ? 1 : 0,
+    alert_unauthorized: document.getElementById("t-unauth").checked ? 1 : 0,
+    alert_linking:      document.getElementById("t-link").checked ? 1 : 0,
+    alert_overseas:     document.getElementById("t-overseas").checked ? 1 : 0,
+    sms_enabled:        document.getElementById("t-sms").checked ? 1 : 0,
+    popup_enabled:      document.getElementById("t-popup").checked ? 1 : 0,
+    email_enabled:      document.getElementById("t-email").checked ? 1 : 0
+  };
+  try {
+    await apiFetch("/settings", { method: "PUT", body: JSON.stringify(settings) });
+    alert("Settings saved successfully!");
+  } catch {
+    alert("Failed to save settings.");
+  }
+}
+
+// Close popup on overlay click
+document.getElementById("popup-overlay").addEventListener("click", function(e) {
+  if (e.target === this) closePopup();
+});
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", function() {
+    navigator.serviceWorker.register("/service-worker.js").catch(function(err) {
+      console.error("Service worker registration failed:", err);
+    });
+  });
+}
+</script>
+</body>
+</html>

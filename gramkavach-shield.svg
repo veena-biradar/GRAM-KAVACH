@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 144" role="img" aria-label="GRAMKAVACH shield logo">
+  <defs>
+    <linearGradient id="shieldBg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0f1f4d" />
+      <stop offset="52%" stop-color="#1d4ed8" />
+      <stop offset="100%" stop-color="#4f46e5" />
+    </linearGradient>
+    <linearGradient id="innerGlow" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="rgba(255,255,255,0.28)" />
+      <stop offset="100%" stop-color="rgba(255,255,255,0.05)" />
+    </linearGradient>
+    <linearGradient id="miniShield" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f8fafc" />
+      <stop offset="100%" stop-color="#dbeafe" />
+    </linearGradient>
+  </defs>
+  <path d="M64 4 L116 24 L106 92 L64 140 L22 92 L12 24 Z" fill="url(#shieldBg)" />
+  <path d="M64 10 L110 28 L101 89 L64 132 L27 89 L18 28 Z" fill="url(#innerGlow)" />
+  <ellipse cx="64" cy="112" rx="26" ry="8" fill="rgba(255,255,255,0.18)" />
+  <path d="M64 32 L88 42 L88 74 L64 102 L40 74 L40 42 Z" fill="url(#miniShield)" />
+  <text x="64" y="69" text-anchor="middle" font-size="28" font-weight="800" fill="#1e3a8a" font-family="Segoe UI, Arial, sans-serif">G</text>
+</svg>

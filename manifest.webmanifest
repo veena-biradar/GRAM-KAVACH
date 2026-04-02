@@ -1,0 +1,25 @@
+{
+  "name": "GRAMKAVACH",
+  "short_name": "GRAMKAVACH",
+  "description": "Real-time bank account access alerts with instant popup and registered mobile notification.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#eff6ff",
+  "theme_color": "#1d4ed8",
+  "icons": [
+    {
+      "src": "/icons/gramkavach-shield.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/gramkavach-touch.svg",
+      "sizes": "180x180",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

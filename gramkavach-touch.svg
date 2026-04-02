@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180" role="img" aria-label="GRAMKAVACH app icon">
+  <rect width="180" height="180" rx="40" fill="#eff6ff" />
+  <path d="M90 18 L146 40 L134 112 L90 162 L46 112 L34 40 Z" fill="#1d4ed8" />
+  <path d="M90 26 L140 46 L130 108 L90 154 L50 108 L40 46 Z" fill="#2563eb" opacity="0.6" />
+  <path d="M90 55 L115 65 L115 95 L90 124 L65 95 L65 65 Z" fill="#f8fafc" />
+  <text x="90" y="91" text-anchor="middle" font-size="30" font-weight="800" fill="#1e3a8a" font-family="Segoe UI, Arial, sans-serif">G</text>
+</svg>
